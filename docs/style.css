@@ -2471,6 +2471,7 @@ input[type=url]:focus {
         margin: 0 -16px;
         padding: 4px 16px 12px;
         overflow-x: auto;
+        scroll-snap-type: x mandatory;
         overscroll-behavior-x: contain;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none
@@ -2486,6 +2487,7 @@ input[type=url]:focus {
         min-height: 0;
         padding: 18px 16px 14px;
         border-radius: 16px;
+        scroll-snap-align: center;
         transition: border-color .15s ease, background-color .15s ease
     }
 

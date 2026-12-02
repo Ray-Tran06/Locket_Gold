@@ -1,8 +1,8 @@
 // Danh sach cac goi nang cap va gia tien hien thi tren trang.
 var PACKS = [
   { badge: "IOS", chip: "3 tháng", name: "Locket Gold Basic IOS", price: 25000, items: ["Mở khóa Locket Gold", "Không quảng cáo", "Upload ảnh từ thư viện", "Quay video Lockets 5 giây", "Xem người đã xem Lockets", "Thay đổi icon Locket"] },
-  { badge: "BEST SELLER", chip: "1 năm", name: "Locket Gold Pro IOS", price: 59000, items: ["Mở khóa Locket Gold", "Không quảng cáo", "Upload ảnh từ thư viện", "Quay video Lockets 30 giây", "Mở khóa chức năng Chụp Photobooth", "Xem người đã xem Lockets", "Thay đổi icon Locket", "Bảo hành 1 năm"] },
-  { badge: "IOS", chip: "Vĩnh viễn", name: "Locket Gold Forever IOS", price: 150000, items: ["Mở khóa Locket Gold", "Không quảng cáo", "Upload ảnh từ thư viện", "Quay video Lockets 30 giây", "Mở khóa chức năng Chụp Photobooth", "Xem người đã xem Lockets", "Thay đổi icon Locket", "Mở khóa giới hạn bạn bè", "Huy hiệu Locket Gold"] }
+  { badge: "BEST SELLER", chip: "1 năm", name: "Locket Gold Pro IOS", price: 59000, items: ["Mở khóa Locket Gold", "Không quảng cáo", "Upload ảnh từ thư viện", "Quay video Lockets 30 giây", "Mở khóa chức năng Chụp Photobooth", "Xem người đã xem Lockets", "Thay đổi icon Locket", "Bảo hành 1 năm", "YouTube Premium (Không quảng cáo + Phát nền)"] },
+  { badge: "IOS", chip: "Vĩnh viễn", name: "Locket Gold Forever IOS", price: 150000, items: ["Mở khóa Locket Gold", "Không quảng cáo", "Upload ảnh từ thư viện", "Quay video Lockets 30 giây", "Mở khóa chức năng Chụp Photobooth", "Xem người đã xem Lockets", "Thay đổi icon Locket", "Mở khóa giới hạn bạn bè", "Huy hiệu Locket Gold", "YouTube Premium (Không quảng cáo + Phát nền)"] }
 ];
 // Trang thai dang luu goi duoc chon, don tam thoi va so thu tu don.
 var state = { pack: 1, pending: null };
