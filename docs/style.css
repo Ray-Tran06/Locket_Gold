@@ -2467,12 +2467,13 @@ input[type=url]:focus {
     #packs {
         display: flex;
         align-items: stretch;
-        gap: 10px;
+        gap: 12px;
         margin: 0 -16px;
-        padding: 4px 16px 10px;
+        padding: 4px 16px 12px;
         overflow-x: auto;
-        scroll-behavior: auto;
-        scroll-snap-type: none;
+        scroll-behavior: smooth;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: 16px;
         overscroll-behavior-x: contain;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none
@@ -2483,12 +2484,13 @@ input[type=url]:focus {
     }
 
     #packs .pack {
-        flex: 0 0 100%;
+        flex: 0 0 calc(100% - 28px);
         min-width: 0;
         min-height: 0;
         padding: 18px 16px 14px;
         border-radius: 16px;
-        transition: border-color .15s ease
+        scroll-snap-align: center;
+        transition: border-color .15s ease, background-color .15s ease
     }
 
     #packs .pack:hover {
@@ -3040,6 +3042,10 @@ body {
     .intro-splash {
         display: none;
         animation: none
+    }
+
+    #packs {
+        scroll-behavior: auto
     }
 
     .intro-splash__line > span {
