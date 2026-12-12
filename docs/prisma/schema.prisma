@@ -1,0 +1,69 @@
+// Ghi chú tệp: mô hình cơ sở dữ liệu Prisma dùng cho thanh toán và lịch sử giao dịch.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WebsitePaymentStatus {
+  pending
+  approved
+  processing
+  completed
+  failed
+  rejected
+  refunded
+}
+
+model WebsitePayment {
+  id               String               @id @default(cuid())
+  code             String               @unique @db.VarChar(32)
+  username         String               @db.VarChar(128)
+  planId           String               @db.VarChar(32)
+  amount           Int
+  transferContent  String               @db.VarChar(64)
+  ownerSessionHash String               @db.Char(64)
+  status           WebsitePaymentStatus @default(pending)
+  botOrderCode     String?              @unique @db.VarChar(128)
+  dnsUrl           String?              @db.Text
+  approvedBy       String?              @db.VarChar(128)
+  approvedAt       DateTime?
+  botError         String?              @db.Text
+  note             String?              @db.Text
+  attemptCount     Int                  @default(0)
+  archivedAt       DateTime?
+  archivedBy       String?              @db.VarChar(128)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  events WebsitePaymentEvent[]
+
+  @@index([status, createdAt])
+  @@index([username])
+  @@index([ownerSessionHash, createdAt])
+  @@index([archivedAt, status, createdAt])
+}
+
+model WebsitePaymentEvent {
+  id         String                @id @default(cuid())
+  paymentId  String
+  action     String                @db.VarChar(32)
+  fromStatus WebsitePaymentStatus?
+  toStatus   WebsitePaymentStatus?
+  note       String?               @db.Text
+  actor      String                @default("system") @db.VarChar(32)
+  createdAt  DateTime              @default(now())
+
+  payment WebsitePayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt])
+}
+
+model WebhookEvent {
+  id         String   @id @db.VarChar(128)
+  source     String   @db.VarChar(64)
+  receivedAt DateTime @default(now())
+}

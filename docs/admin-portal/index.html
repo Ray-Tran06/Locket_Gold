@@ -1,0 +1,200 @@
+<!-- Ghi chú tệp: cấu trúc giao diện Admin Portal, gồm đăng nhập và các khu vực quản trị. -->
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Quản trị Locket Gold</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+
+<body>
+  <header>
+    <div>
+      <h1>Quản trị Locket Gold</h1>
+      <p>Portal quản trị riêng · thanh toán, tài khoản và cấu hình</p>
+    </div>
+    <button id="logout" type="button" hidden>Đăng xuất</button>
+  </header>
+
+  <main>
+    <div id="notice" class="notice" role="status" hidden></div>
+
+    <section id="login-view" class="card login-card">
+      <h2>Đăng nhập admin</h2>
+      <p class="muted">Đăng nhập bằng tài khoản admin đã cấu hình ở server.</p>
+      <form id="login-form">
+        <label for="username">Tài khoản admin</label>
+        <input id="username" type="text" autocomplete="username" required>
+        <label for="password">Mật khẩu admin</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button id="login-button" class="primary" type="submit">Đăng nhập</button>
+      </form>
+    </section>
+
+    <section id="admin-view" hidden>
+      <nav id="admin-nav" aria-label="Khu vực quản trị">
+        <a href="/dashboard" data-view="dashboard">Tổng quan</a>
+        <a href="/wallet" data-view="wallet">Nạp tiền ví đại lý</a>
+        <a href="/payments" data-view="payments">Thanh toán</a>
+        <a href="/accounts" data-view="accounts">Tài khoản</a>
+        <a href="/settings" data-view="settings">Trạng thái API</a>
+      </nav>
+
+      <section id="dashboard-view" class="admin-section" hidden>
+        <div class="section-heading">
+          <div>
+            <h2>Tổng quan</h2>
+            <p class="muted">Số dư, hạn mức, giao dịch và gói dịch vụ.</p>
+          </div>
+          <button type="button" data-action="refresh-dashboard">Tải lại</button>
+        </div>
+        <div id="dashboard-cards" class="summary-grid"></div>
+        <article class="card">
+          <h3>Biến động giao dịch 7 ngày gần nhất</h3>
+          <div id="dashboard-chart" class="chart"></div>
+        </article>
+        <div class="dashboard-columns">
+          <article class="card">
+            <h3>Gói cước đang mở bán</h3>
+            <div id="dashboard-plans"></div>
+          </article>
+          <article class="card">
+            <h3>Giao dịch gần đây</h3>
+            <div id="dashboard-history"></div>
+          </article>
+        </div>
+      </section>
+
+      <section id="wallet-view" class="admin-section" hidden>
+        <div class="section-heading">
+          <div>
+            <h2>Nạp tiền ví đại lý</h2>
+            <p class="muted">Tạo lệnh VietQR, kiểm tra trạng thái và xem lịch sử số dư.</p>
+          </div>
+          <button type="button" data-action="refresh-wallet">Tải lại</button>
+        </div>
+        <article class="card">
+          <p class="muted">Số dư ví hiện tại</p>
+          <p id="wallet-balance" class="summary-value">Đang tải...</p>
+        </article>
+        <div class="dashboard-columns">
+          <article class="card">
+            <h3>Tạo lệnh nạp</h3>
+            <form id="wallet-topup-form">
+              <label for="topup-amount">Số tiền (VND)</label>
+              <input id="topup-amount" name="amount" type="number" min="10000" max="50000000" step="1000" value="50000" required>
+              <p class="muted">Tối thiểu 10.000đ, tối đa 50.000.000đ.</p>
+              <div class="actions">
+                <button type="button" data-amount="50000">50.000đ</button>
+                <button type="button" data-amount="100000">100.000đ</button>
+                <button type="button" data-amount="500000">500.000đ</button>
+              </div>
+              <button class="primary" type="submit">Tạo mã nạp VietQR</button>
+            </form>
+            <form id="topup-lookup-form" class="toolbar">
+              <label for="topup-code">Kiểm tra mã nạp</label>
+              <input id="topup-code" name="code" placeholder="Nhập mã LKNAP..." required>
+              <button type="submit">Kiểm tra</button>
+            </form>
+          </article>
+          <article class="card">
+            <h3>Thông tin chuyển khoản</h3>
+            <div id="topup-details" class="empty">Tạo lệnh nạp hoặc nhập mã để xem hướng dẫn chuyển khoản.</div>
+          </article>
+        </div>
+        <article class="card">
+          <div class="section-heading">
+            <h3>Lịch sử biến động số dư</h3>
+            <div class="actions">
+              <button type="button" data-action="wallet-prev">Trang trước</button>
+              <button type="button" data-action="wallet-next">Trang sau</button>
+            </div>
+          </div>
+          <div id="wallet-history"></div>
+        </article>
+      </section>
+
+      <section id="payments-view" class="admin-section" hidden>
+        <div class="toolbar">
+          <p id="payment-count" class="muted"></p>
+          <div class="toolbar-controls">
+            <select id="status-filter" aria-label="Lọc trạng thái">
+              <option value="pending" selected>Admin chưa xử lý</option>
+              <option value="approved">Đã duyệt</option>
+              <option value="processing">Đang kích hoạt</option>
+              <option value="completed">Hoàn tất</option>
+              <option value="failed">Thất bại</option>
+              <option value="rejected">Đã từ chối</option>
+              <option value="refunded">Đã hoàn tiền</option>
+              <option value="deleted">Đã xóa</option>
+            </select>
+            <button id="refresh" type="button">Tải lại</button>
+          </div>
+        </div>
+        <div id="payments"></div>
+      </section>
+
+      <section id="accounts-view" class="admin-section" hidden>
+        <div class="section-heading">
+          <div>
+            <h2>Danh sách Accounts đại lý</h2>
+            <p class="muted">Quản lý DNS, ghi chú, khung ảnh, AI Key và cá nhân hóa.</p>
+          </div>
+          <button type="button" data-action="refresh-accounts">Tải lại</button>
+        </div>
+        <form id="account-search" class="toolbar">
+          <input id="account-query" type="search" placeholder="Tìm theo username...">
+          <label class="inline-check"><input id="account-active-only" type="checkbox" checked> Chỉ tài khoản Active</label>
+          <button class="primary compact" type="submit">Tìm kiếm</button>
+        </form>
+        <div id="accounts-list"></div>
+        <div id="accounts-pagination" class="pagination"></div>
+      </section>
+
+      <section id="account-detail-view" class="admin-section" hidden>
+        <div id="account-detail"></div>
+      </section>
+
+      <section id="settings-view" class="admin-section" hidden>
+        <article class="card settings-card">
+          <h2>Trạng thái API đại lý</h2>
+          <p class="muted">API Key được cấu hình cố định trên máy chủ. Không cần nhập hoặc lưu key trong trình duyệt.</p>
+          <div id="api-status" class="data-row">
+            <p class="muted">Đang kiểm tra kết nối...</p>
+          </div>
+          <div class="actions">
+            <button id="check-api-status" class="primary compact" type="button">Kiểm tra lại</button>
+          </div>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="reject-dialog" class="reject-dialog" aria-labelledby="reject-title" aria-describedby="reject-description">
+    <form id="reject-form">
+      <h2 id="reject-title">Từ chối giao dịch</h2>
+      <p id="reject-description" class="muted">
+        Vui lòng cho biết lý do từ chối. Nội dung này sẽ được lưu lại và có thể được gửi đến người dùng.
+      </p>
+      <label for="reject-reason">Lý do từ chối <span>(bắt buộc)</span></label>
+      <textarea
+        id="reject-reason"
+        maxlength="1000"
+        aria-required="true"
+        aria-describedby="reject-error"
+        placeholder="Ví dụ: Sai số tiền, nội dung chuyển khoản không khớp..."
+      ></textarea>
+      <p id="reject-error" class="reject-error" role="alert" hidden>Vui lòng nhập lý do từ chối.</p>
+      <div class="reject-dialog-actions">
+        <button id="cancel-reject" type="button">Hủy</button>
+        <button class="reject-confirm" type="submit">Xác nhận từ chối</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+
+</html>
