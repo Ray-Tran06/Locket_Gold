@@ -406,6 +406,7 @@ function renderAccountDetailShell() {
     ["frames", "Khung Photobooth"],
     ["ai-key", "AI Key HD"],
     ["preferences", "Cá nhân hóa"],
+    ["extras", "Bonus · Widget · Nhạc"],
   ];
   container.innerHTML = `
     <div class="account-title"><div><a href="/accounts">← Danh sách tài khoản</a><h2>@${escapeHtml(selectedUsername)}</h2><p class="muted">${escapeHtml(account.plan_name || "Locket Gold")} · ${account.is_active ? "Active" : "Expired"}</p></div><button type="button" data-action="refresh-account">Tải lại</button></div>
@@ -459,6 +460,18 @@ async function loadAccountTab(tab) {
     else if (tab === "frames") data = await apiRequest(`${accountApiPath()}/frames`);
     else if (tab === "ai-key") data = await apiRequest(`${accountApiPath()}/ai-key`);
     else if (tab === "preferences") data = await apiRequest(`${accountApiPath()}/preferences`);
+    else if (tab === "extras") {
+      const results = await Promise.allSettled([
+        apiRequest(`${accountApiPath()}/bonus-apps`),
+        apiRequest(`${accountApiPath()}/widgets`),
+        apiRequest(`${accountApiPath()}/music-note`),
+        apiRequest(`${accountApiPath()}/diagnose`),
+      ]);
+      data = Object.fromEntries(["bonus", "widgets", "music", "diagnose"].map((key, index) => [
+        key,
+        results[index].status === "fulfilled" ? results[index].value : { __error: formatApiError(results[index].reason) },
+      ]));
+    }
     else data = selectedAccount.pinned_note || null;
     if (currentRoute().section !== "detail" || selectedUsername !== selectedAccount.username) return;
     content.innerHTML = renderAccountTab(tab, data);
@@ -495,7 +508,48 @@ function renderAccountTab(tab, data) {
     const select = (key, label, options, fallback) => `<label>${label}<select name="${key}">${options.map((option) => `<option value="${option}" ${(prefs[key] || fallback) === option ? "selected" : ""}>${option}</option>`).join("")}</select></label>`;
     return `<h3>Cá nhân hóa Locket độc quyền & Ngày Gold</h3><p class="muted">Ngày theo định dạng DD/MM/YYYY (năm 1970–2100).</p><form data-form="preferences" class="preference-card"><div class="preference-grid">${input("gold_since", "Ngày tham gia Locket Gold", "19/05/2005")}<button class="compact" type="button" data-action="reset-gold-since">Reset gold-since</button>${input("birthday", "Ngày sinh nhật", "19/05/2004")}${input("birthday_name", "Tên hiển thị sinh nhật", "Bé Linh")}${input("love_date", "Ngày kỷ niệm yêu", "14/02/2024")}${input("love_partner", "Tên cặp đôi", "Minh ♥ Linh")}${input("custom_event_date", "Ngày sự kiện riêng", "01/06/2027")}${input("custom_event_title", "Tiêu đề sự kiện riêng", "Thi THPT")}${select("widget_mode", "Chế độ Widget", ["auto", "love", "birthday", "tet", "custom", "holiday"], "auto")}${select("widget_theme", "Giao diện Widget", ["auto", "rose", "dark", "neon", "royal", "ocean"], "auto")}${select("count_preset", "Bộ đếm", ["default", "fast", "royal", "love", "cute"], "default")}${select("streak_style", "Kiểu Streak", ["hourglass_spinning", "hourglass", "flame"], "hourglass_spinning")}${input("reaction_preset", "Reaction Preset", "default hoặc 4–6 emoji")}</div><label class="inline-check"><input name="tet_countdown" type="checkbox" ${prefs.tet_countdown ? "checked" : ""}> Đếm ngược Tết Nguyên Đán</label><div class="actions"><button class="primary compact" type="submit">Lưu cấu hình</button><button type="button" data-action="preview-preferences">Xem trước trực tiếp</button></div></form><article class="card"><h3>Xem trước Widget iOS</h3><div id="preferences-preview" class="preview-box"><p class="muted">Nhấn Xem trước trực tiếp sau khi lưu cấu hình.</p></div></article>`;
   }
+  if (tab === "extras") return renderAccountExtras(data || {});
   return '<p class="muted">Không có công cụ này.</p>';
+}
+
+function renderAccountExtras(data) {
+  const apps = data.bonus?.apps || data.bonus?.items || {};
+  const appNames = ["youtube", "spotify", "soundcloud", "wink", "duolingo"];
+  const bonusRows = data.bonus?.__error
+    ? `<p class="error-text">${escapeHtml(data.bonus.__error)}</p>`
+    : `<p class="muted">Đang bật: ${escapeHtml(data.bonus?.enabled_count ?? "?")} / ${escapeHtml(data.bonus?.total_count ?? 5)} · YouTube có hiệu lực cả khi gói hết hạn.</p><div class="bonus-app-grid">${appNames.map((app) => {
+      const state = Array.isArray(apps)
+        ? apps.find((item) => String(item.app || item.id || item.key || item.name || "").toLowerCase() === app)
+        : apps[app];
+      const enabled = typeof state === "boolean" ? state : Boolean(state?.enabled ?? state?.is_enabled);
+      const effective = typeof state === "object" ? state?.effective_now : data.bonus?.effective_now?.[app];
+      return `<div class="data-row"><strong>${app === "youtube" ? "YouTube" : app[0].toUpperCase() + app.slice(1)}</strong><span class="badge">${enabled ? "Đang bật" : "Đang tắt"}${effective === true ? " · Hiệu lực ngay" : effective === false ? " · Chưa hiệu lực" : ""}</span><button type="button" data-action="toggle-bonus-app" data-app="${app}" data-enabled="${!enabled}">${enabled ? "Tắt" : "Bật"}</button></div>`;
+    }).join("")}</div><div class="actions"><button type="button" data-action="bonus-all-on">Bật tất cả 5 app</button><button type="button" data-action="bonus-all-off">Tắt tất cả 5 app</button><button type="button" data-action="bonus-reset">Reset: bật cả 5</button></div><p class="muted">Có thể đổi trạng thái kể cả khi gói hết hạn. Nếu bật lại app từng tắt khi cài DNS, cần cài lại hồ sơ DNS một lần.</p>`;
+  const widgetItems = Array.isArray(data.widgets) ? data.widgets : data.widgets?.items || data.widgets?.days || [];
+  const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const dayLabels = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+  const widgetContent = data.widgets?.__error
+    ? `<p class="error-text">${escapeHtml(data.widgets.__error)}</p>`
+    : `<p class="muted">Khung Widget theo tuần (T2 → CN); ảnh PNG/WebP trong suốt, tối đa 8 MB.</p><div class="week-grid">${days.map((day, index) => {
+      const frame = widgetItems.find?.((item) => [day, String(index), dayLabels[index].toLowerCase()].includes(String(item.day || item.key || item.id || "").toLowerCase())) || data.widgets?.[day] || data.widgets?.[String(index)];
+      const url = typeof frame === "string" ? frame : frame?.image_url || frame?.url || frame?.image;
+      return `<article class="week-day"><strong>${dayLabels[index]}</strong>${url ? `<img src="${safeImageUrl(url)}" alt="Widget ${dayLabels[index]}">` : '<span class="muted">Chưa có ảnh</span>'}<button type="button" data-action="delete-widget-day" data-day="${day}">Xóa ngày</button></article>`;
+    }).join("")}</div><form class="form-row" data-form="upload-widget"><label>Ngày<select name="day">${days.map((day, i) => `<option value="${day}">${dayLabels[i]}</option>`).join("")}<option value="all">Tất cả</option></select></label><label>Ảnh PNG/WebP<input name="file" class="file-input" type="file" accept="image/png,image/webp" required></label><button class="primary compact" type="submit">Tải Widget lên</button></form><p class="muted">Bỏ chọn ngày để xóa cả 7 ngày: dùng nút Xóa toàn bộ bên dưới.</p><button type="button" data-action="delete-all-widgets">Xóa toàn bộ 7 ngày</button>`;
+  const music = data.music || {};
+  const musicContent = data.music?.__error
+    ? `<p class="error-text">${escapeHtml(data.music.__error)}</p>`
+    : `<p class="muted">Hiệu ứng: ${music.fx_enabled ? "Bật" : "Tắt"} · Chế độ: ${escapeHtml(music.audio_mode || "auto")} · Preset: ${escapeHtml(music.preset || "—")}</p><form class="form-row" data-form="music-note"><label class="inline-check"><input name="fx_enabled" type="checkbox" ${music.fx_enabled ? "checked" : ""}> Bật hiệu ứng</label><label>Chế độ nhạc<select name="audio_mode">${["auto", "off", "preset", "custom"].map((v) => `<option value="${v}" ${(music.audio_mode || "auto") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label><label>Preset<select name="preset">${["lofi", "synth", "musicbox"].map((v) => `<option value="${v}" ${(music.preset || "lofi") === v ? "selected" : ""}>${v}</option>`).join("")}</select></label><button class="primary compact" type="submit">Lưu Music Note</button></form><div class="form-row"><form data-form="music-disc"><label>Ảnh đĩa (≤8 MB)<input class="file-input" name="file" type="file" accept="image/*" required></label><button type="submit">Cập nhật ảnh đĩa</button></form><button type="button" data-action="delete-music-disc">Dùng avatar Locket</button></div><div class="form-row"><form data-form="music-audio"><label>Nhạc riêng (≤8 MB; tự cắt 10 giây)<input class="file-input" name="file" type="file" accept="audio/*" required></label><button type="submit">Tải nhạc riêng</button></form><button type="button" data-action="delete-music-audio">Tắt nhạc nền</button></div>`;
+  const diagnose = data.diagnose || {};
+  return `<section class="extras-section"><h3>App tặng kèm</h3>${bonusRows}</section><section class="extras-section"><h3>Widget tuần</h3>${widgetContent}</section><section class="extras-section"><h3>Đĩa nhạc & Music Note</h3>${musicContent}</section><section class="extras-section"><h3>Tự kiểm tra lỗi</h3><p class="muted">Giới hạn 30 lần/phút.</p><div id="diagnose-content">${renderDiagnosis(diagnose)}</div></section>`;
+}
+
+function renderDiagnosis(diagnose) {
+  if (diagnose?.__error) return `<p class="error-text">${escapeHtml(diagnose.__error)}</p><button type="button" data-action="run-diagnose">Thử lại</button>`;
+  const issues = Array.isArray(diagnose.issues) ? diagnose.issues : [];
+  const checks = Array.isArray(diagnose.checks) ? diagnose.checks : [];
+  const tips = Array.isArray(diagnose.tips) ? diagnose.tips : [];
+  const label = (item) => typeof item === "string" ? item : item.message || item.title || JSON.stringify(item);
+  return `<p><strong>${diagnose.healthy ? "✅ Hệ thống khỏe" : "⚠️ Cần kiểm tra"}</strong></p><p class="muted">${issues.length} vấn đề · ${checks.length} kiểm tra</p>${checks.length ? `<ul>${checks.map((item) => `<li>${item.healthy === false || item.ok === false ? "❌" : "✅"} ${escapeHtml(label(item))}</li>`).join("")}</ul>` : ""}${issues.length ? `<h4>Vấn đề</h4><ul>${issues.map((item) => `<li>${escapeHtml(label(item))}</li>`).join("")}</ul>` : ""}${tips.length ? `<h4>Mẹo</h4><ul>${tips.map((item) => `<li>${escapeHtml(label(item))}</li>`).join("")}</ul>` : ""}<button type="button" data-action="run-diagnose">Kiểm tra lại</button>`;
 }
 
 /** Cập nhật placeholder của form API Key theo trạng thái đã lưu trong phiên. */
@@ -521,6 +575,54 @@ async function checkApiStatus() {
 /** Thực thi các thao tác nhanh trên tài khoản và cập nhật lại tab sau xử lý. */
 async function performAccountAction(action) {
   try {
+    if (action === "toggle-bonus-app") {
+      const app = document.querySelector(`[data-action="toggle-bonus-app"][data-app="${CSS.escape(eventTargetName)}"]`);
+      const enabled = app?.dataset.enabled === "true";
+      await apiRequest(`${accountApiPath(`/bonus-apps/${encodeURIComponent(eventTargetName)}`)}`, {
+        method: "PUT", body: JSON.stringify({ enabled }),
+      });
+      showNotice(`Đã ${enabled ? "bật" : "tắt"} ${eventTargetName}.`, "success");
+      await loadAccountTab("extras");
+      return;
+    }
+    if (action === "bonus-all-on" || action === "bonus-all-off") {
+      const enabled = action === "bonus-all-on";
+      await apiRequest(accountApiPath("/bonus-apps"), {
+        method: "PUT",
+        body: JSON.stringify({ apps: Object.fromEntries(["youtube", "spotify", "soundcloud", "wink", "duolingo"].map((app) => [app, enabled])) }),
+      });
+      showNotice(`Đã ${enabled ? "bật" : "tắt"} cả 5 app.`, "success");
+      await loadAccountTab("extras");
+      return;
+    }
+    if (action === "bonus-reset") {
+      await apiRequest(accountApiPath("/bonus-apps"), { method: "DELETE" });
+      showNotice("Đã reset: bật cả 5 app tặng kèm.", "success");
+      await loadAccountTab("extras");
+      return;
+    }
+    if (action === "delete-widget-day" || action === "delete-all-widgets") {
+      const day = action === "delete-all-widgets" ? "" : eventTargetName;
+      const prompt = day ? `Xóa khung Widget ngày ${day.toUpperCase()}?` : "Xóa toàn bộ 7 khung Widget?";
+      if (!window.confirm(prompt)) return;
+      await apiRequest(accountApiPath(`/widgets${day ? `/${encodeURIComponent(day)}` : ""}`), { method: "DELETE" });
+      showNotice(day ? "Đã xóa khung Widget ngày đã chọn." : "Đã xóa toàn bộ khung Widget.", "success");
+      await loadAccountTab("extras");
+      return;
+    }
+    if (action === "delete-music-disc" || action === "delete-music-audio") {
+      const resource = action === "delete-music-disc" ? "disc" : "audio";
+      await apiRequest(accountApiPath(`/music-note/${resource}`), { method: "DELETE" });
+      showNotice(resource === "disc" ? "Đã chuyển ảnh đĩa về avatar Locket." : "Đã tắt nhạc nền.", "success");
+      await loadAccountTab("extras");
+      return;
+    }
+    if (action === "run-diagnose") {
+      const result = await apiRequest(accountApiPath("/diagnose"));
+      document.querySelector("#diagnose-content").innerHTML = renderDiagnosis(result);
+      showNotice(result.healthy ? "Chẩn đoán: hệ thống khỏe." : "Chẩn đoán hoàn tất, có vấn đề cần xem.", result.healthy ? "success" : "error");
+      return;
+    }
     if (action === "copy-dns") {
       const value = document.querySelector("#dns-url").value;
       if (!value) throw new Error("Tài khoản chưa có DNS URL.");
@@ -694,6 +796,8 @@ document.querySelector("#account-detail").addEventListener("click", async (event
   }
   eventTargetId = button.dataset.id || "";
   eventTargetName = button.dataset.name || "";
+  if (button.dataset.action === "toggle-bonus-app") eventTargetName = button.dataset.app || "";
+  if (button.dataset.action === "delete-widget-day") eventTargetName = button.dataset.day || "";
   if (button.dataset.action) await performAccountAction(button.dataset.action);
 });
 
@@ -734,6 +838,43 @@ document.querySelector("#account-detail").addEventListener("submit", async (even
       await apiRequest(accountApiPath("/frames"), { method: "POST", body });
       showNotice("Đã tải lên khung Photobooth.", "success");
       await loadAccountTab("frames");
+      return;
+    }
+    if (formType === "upload-widget") {
+      const file = values.get("file");
+      if (!(file instanceof File) || !file.size) throw new Error("Vui lòng chọn ảnh Widget.");
+      if (file.size > 8 * 1024 * 1024) throw new Error("Ảnh Widget không được vượt quá 8 MB.");
+      if (!["image/png", "image/webp"].includes(file.type)) throw new Error("Ảnh Widget chỉ hỗ trợ PNG hoặc WebP.");
+      const body = new FormData();
+      body.append("file", file);
+      await apiRequest(accountApiPath(`/widgets/${encodeURIComponent(String(values.get("day")))}`), { method: "POST", body });
+      showNotice("Đã tải khung Widget tuần lên.", "success");
+      await loadAccountTab("extras");
+      return;
+    }
+    if (formType === "music-note") {
+      await apiRequest(accountApiPath("/music-note"), {
+        method: "PUT",
+        body: JSON.stringify({
+          fx_enabled: values.get("fx_enabled") === "on",
+          audio_mode: String(values.get("audio_mode")),
+          preset: String(values.get("preset")),
+        }),
+      });
+      showNotice("Đã lưu cấu hình Music Note.", "success");
+      await loadAccountTab("extras");
+      return;
+    }
+    if (formType === "music-disc" || formType === "music-audio") {
+      const file = values.get("file");
+      if (!(file instanceof File) || !file.size) throw new Error("Vui lòng chọn tệp để tải lên.");
+      if (file.size > 8 * 1024 * 1024) throw new Error("Tệp không được vượt quá 8 MB.");
+      const body = new FormData();
+      body.append("file", file);
+      const resource = formType === "music-disc" ? "disc" : "audio";
+      await apiRequest(accountApiPath(`/music-note/${resource}`), { method: "POST", body });
+      showNotice(resource === "disc" ? "Đã cập nhật ảnh đĩa." : "Đã tải nhạc riêng; API tự cắt còn 10 giây.", "success");
+      await loadAccountTab("extras");
       return;
     }
     if (formType === "ai-key") {

@@ -22,7 +22,7 @@
   }
 
   :root {
-    --background: 45 45% 97%;
+    --background: 48 100% 96%;
     --foreground: 240 9% 12%;
     --card: 0 0% 100%;
     --card-foreground: 240 9% 12%;
@@ -66,6 +66,125 @@
 @keyframes ticker {
   to {
     transform: translateX(-33.333%);
+  }
+}
+
+@keyframes site-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.site-main > * {
+  animation: site-page-enter 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes falling-gold-heart {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8vh, 0) rotate(0deg) scale(0.75);
+  }
+  12% {
+    opacity: var(--heart-opacity);
+  }
+  82% {
+    opacity: var(--heart-opacity);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--heart-drift), 108vh, 0) rotate(var(--heart-rotate)) scale(1);
+  }
+}
+
+.falling-hearts {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.falling-heart {
+  position: absolute;
+  top: -8vh;
+  left: var(--heart-x);
+  color: #efb620;
+  font-size: var(--heart-size);
+  line-height: 1;
+  text-shadow: 0 2px 8px rgb(201 143 0 / 22%);
+  will-change: transform, opacity;
+  animation: falling-gold-heart var(--heart-duration) linear var(--heart-delay) infinite;
+}
+
+.ui-button {
+  transform: translateZ(0);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.ui-card {
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms ease,
+    border-color 300ms ease;
+}
+
+.site-main input,
+.site-main select,
+.site-main textarea {
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.site-main input:focus-visible,
+.site-main select:focus-visible,
+.site-main textarea:focus-visible {
+  border-color: hsl(var(--ring) / 65%);
+  box-shadow: 0 0 0 4px hsl(var(--ring) / 15%);
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ui-button:not(:disabled):hover {
+    transform: translateY(-2px) scale(1.015);
+    box-shadow: 0 12px 24px -14px hsl(var(--ring) / 70%);
+    filter: saturate(1.06);
+  }
+
+  .ui-card:hover {
+    transform: translateY(-3px);
+    border-color: hsl(var(--ring) / 30%);
+    box-shadow: 0 18px 36px -26px hsl(var(--ring) / 55%), 0 8px 18px -14px rgb(46 35 8 / 18%);
+  }
+}
+
+.ui-button:not(:disabled):active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 80ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-main > *,
+  .ui-button,
+  .ui-card,
+  .site-main input,
+  .site-main select,
+  .site-main textarea {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+
+  .falling-hearts {
+    display: none;
   }
 }
 

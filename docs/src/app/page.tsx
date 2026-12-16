@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrialActivationDialog } from "@/components/pricing/trial-activation-dialog";
 import { PlanCheckoutDialog } from "@/components/pricing/plan-checkout-dialog";
+import { PurchasedFeaturesManager } from "@/components/accounts/purchased-features-manager";
 
 const benefits = [
   { icon: Search, title: "Tra cứu trước", text: "Kiểm tra username và trạng thái tài khoản." },
@@ -257,34 +258,35 @@ export default function HomePage() {
       </section>
 
       <section id="tinh-nang" className="scroll-mt-24 py-12 md:py-16">
-        <div className="grid gap-8 lg:grid-cols-[.8fr_1.2fr]">
-          <div className="lg:pt-5">
+        <div>
+          <div className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-amber-700">Tiện ích</p>
             <h2 className="mt-3 text-3xl font-black leading-tight tracking-tight sm:text-4xl">
               Một nơi để quản lý nhiều tính năng.
             </h2>
-            <p className="mt-4 max-w-md text-sm leading-7 text-muted-foreground">
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
               Khám phá các tiện ích hỗ trợ DNS, ghi chú, khung ảnh, AI Key và tùy chỉnh widget.
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="mt-8 grid items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-6">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
-                <article key={feature.title} className="rounded-2xl border border-amber-100 bg-white p-5 transition hover:border-amber-300 hover:shadow-md hover:shadow-amber-900/[0.04]">
+                <article key={feature.title} className="flex h-full flex-col rounded-2xl border border-amber-100 bg-white p-4 transition hover:border-amber-300 hover:shadow-md hover:shadow-amber-900/[0.04]">
                   <div className="flex items-center justify-between">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-800">
                       <Icon className="h-5 w-5" />
                     </span>
                     <span className="text-xs font-black text-amber-300">0{index + 1}</span>
                   </div>
-                  <h3 className="mt-4 font-extrabold">{feature.title}</h3>
-                  <p className="mt-1.5 text-sm leading-5 text-muted-foreground">{feature.text}</p>
+                  <h3 className="mt-3 min-h-10 text-sm font-extrabold">{feature.title}</h3>
+                  <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{feature.text}</p>
                 </article>
               );
             })}
           </div>
         </div>
+        <PurchasedFeaturesManager />
       </section>
 
       <section id="ho-tro" className="scroll-mt-24 rounded-[30px] bg-[#26221d] px-5 py-12 text-white md:px-9">

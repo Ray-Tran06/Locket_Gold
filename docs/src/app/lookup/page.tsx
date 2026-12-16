@@ -15,9 +15,9 @@ import {
   Gift,
   ArrowRight,
 } from "lucide-react";
-import { orderApi, ApiHttpError } from "@/lib/api";
+import { accountApi, orderApi, ApiHttpError } from "@/lib/api";
 import { LookupResult, Order } from "@/lib/types";
-import { formatDateVN, formatVND } from "@/lib/utils";
+import { formatDateVN, formatVND, getLookupPlanStatus } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LocketAvatar } from "@/components/locket-avatar";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,17 @@ function LookupAndOrdersContent() {
     queryKey: ["orders", statusFilter],
     queryFn: () =>
       orderApi.getOrders(statusFilter === "all" ? undefined : { status: statusFilter }),
+  });
+
+  const allOrdersQuery = useQuery({
+    queryKey: ["orders", "all"],
+    queryFn: () => orderApi.getOrders(),
+  });
+
+  const managedAccountsQuery = useQuery({
+    queryKey: ["lookup-managed-account", lookupResult?.username],
+    queryFn: () => accountApi.getAccounts({ q: lookupResult!.username, page: 1, limit: 20 }),
+    enabled: Boolean(lookupResult?.username),
   });
 
   const orderDetailQuery = useQuery({
@@ -184,6 +195,30 @@ function LookupAndOrdersContent() {
             </div>
 
             {lookupResult && (
+              (() => {
+                const planStatus = getLookupPlanStatus(lookupResult);
+                const matchingOrders = (allOrdersQuery.data || [])
+                  .filter((order) => order.username.replace(/^@/, "").toLowerCase() === lookupResult.username.replace(/^@/, "").toLowerCase())
+                  .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+                const latestOrder = matchingOrders[0];
+                const managedAccount = managedAccountsQuery.data?.items.find(
+                  (item) => item.username.replace(/^@/, "").toLowerCase() === lookupResult.username.replace(/^@/, "").toLowerCase()
+                );
+                const orderStatusLabel = latestOrder
+                  ? latestOrder.status === "completed"
+                    ? "Đã thanh toán và kích hoạt cho nick này"
+                    : latestOrder.status === "activating"
+                      ? "Đơn đang được cấp cho nick này"
+                      : latestOrder.status === "pending"
+                        ? "Đã tạo đơn, đang chờ thanh toán"
+                        : latestOrder.status === "failed"
+                          ? "Đơn thất bại, chưa hoàn tất cấp gói"
+                          : latestOrder.status === "refunded"
+                            ? "Đơn đã được hoàn tiền"
+                            : `Đơn hàng: ${latestOrder.status}`
+                  : "Chưa tìm thấy đơn mua cho nick này";
+                return (
+                  <>
               <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 flex items-center gap-4">
                 <div className="flex items-center gap-3">
                   <LocketAvatar
@@ -197,19 +232,69 @@ function LookupAndOrdersContent() {
                     <p className="text-xs text-muted-foreground font-mono">
                       @{lookupResult.username}
                     </p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <Badge variant={lookupResult.is_gold ? "default" : "secondary"}>
-                        {lookupResult.current_plan || (lookupResult.is_gold ? "Gold Active" : "Free")}
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <Badge variant={planStatus.kind === "active" ? "default" : planStatus.kind === "expired" ? "destructive" : "secondary"}>
+                        {planStatus.label}
                       </Badge>
-                      {lookupResult.expires_at && (
-                        <span className="text-xs text-muted-foreground">
-                          HSD: {formatDateVN(lookupResult.expires_at)}
-                        </span>
-                      )}
+                      <Badge variant={managedAccount ? "default" : "secondary"}>
+                        {managedAccountsQuery.isPending
+                          ? "Đang đối chiếu danh sách quản lý"
+                          : managedAccountsQuery.isError
+                            ? "Không xác định danh sách quản lý"
+                            : managedAccount
+                              ? "Đã có trong danh sách quản lý"
+                              : "Chưa có trong danh sách quản lý"}
+                      </Badge>
                     </div>
+                    {planStatus.detail && <p className="mt-1 text-xs text-muted-foreground">{planStatus.detail}</p>}
                   </div>
                 </div>
               </div>
+              <div className="mt-3 rounded-xl border border-border/70 bg-white/80 px-4 py-3 text-sm">
+                <p className="font-semibold">Trạng thái trong danh sách tài khoản admin quản lý</p>
+                {managedAccountsQuery.isPending ? (
+                  <p className="mt-1 text-muted-foreground">Đang đối chiếu danh sách tài khoản…</p>
+                ) : managedAccountsQuery.isError ? (
+                  <p className="mt-1 text-muted-foreground">Không tải được danh sách tài khoản đang quản lý.</p>
+                ) : managedAccount ? (
+                  <>
+                    <p className="mt-1 font-medium">
+                      Đã có trong danh sách · {managedAccount.is_active ? "Gói đang hoạt động" : "Gói đã hết hạn hoặc chưa hoạt động"}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {managedAccount.plan_name || "Gói chưa xác định"}
+                      {managedAccount.expires_at ? ` · HSD ${formatDateVN(managedAccount.expires_at)}` : ""}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-1 font-medium">Chưa có trong danh sách tài khoản API Key này đang quản lý.</p>
+                )}
+              </div>
+              <div className="mt-3 rounded-xl border border-border/70 bg-white/80 px-4 py-3 text-sm">
+                <p className="font-semibold">Đối chiếu đơn mua trên API Key hiện tại</p>
+                {allOrdersQuery.isPending ? (
+                  <p className="mt-1 text-muted-foreground">Đang kiểm tra lịch sử đơn hàng…</p>
+                ) : allOrdersQuery.isError ? (
+                  <p className="mt-1 text-muted-foreground">Không tải được lịch sử đơn để xác nhận giao dịch.</p>
+                ) : (
+                  <>
+                    <p className="mt-1 font-medium">{orderStatusLabel}</p>
+                    {latestOrder && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {latestOrder.plan_name || latestOrder.plan_id} · Mã đơn {latestOrder.code} · {formatDateVN(latestOrder.created_at)}
+                      </p>
+                    )}
+                    {!latestOrder && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Chỉ đối chiếu đơn thuộc API Key đang kết nối; đơn mua ở nơi khác có thể không xuất hiện ở đây.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+                  </>
+                );
+              })()
             )}
           </CardContent>
         </Card>
