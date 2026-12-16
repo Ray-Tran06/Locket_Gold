@@ -25,6 +25,44 @@ export function formatDateVN(dateStr?: string | null): string {
   return `${day}/${month}/${year}`;
 }
 
+export function getLookupPlanStatus(account: {
+  is_gold?: boolean;
+  current_plan?: string;
+  expires_at?: string | null;
+}) {
+  const plan = account.current_plan?.trim();
+  const meaningfulPlan = plan && !["free", "none", "null"].includes(plan.toLowerCase());
+  const expiry = account.expires_at ? new Date(account.expires_at) : null;
+  const isExpired = Boolean(expiry && !Number.isNaN(expiry.getTime()) && expiry.getTime() < Date.now());
+
+  if (account.is_gold === true) {
+    return {
+      kind: "active" as const,
+      label: meaningfulPlan ? `Đã đăng ký: ${plan}` : "Đã đăng ký gói Gold",
+      detail: account.expires_at ? `Đang hoạt động · HSD ${formatDateVN(account.expires_at)}` : "Gói Gold đang hoạt động.",
+    };
+  }
+  if (account.is_gold === false && isExpired) {
+    return {
+      kind: "expired" as const,
+      label: "Gói đã hết hạn",
+      detail: `${meaningfulPlan ? `Gói gần nhất: ${plan} · ` : ""}Hết hạn ${formatDateVN(account.expires_at)}`,
+    };
+  }
+  if (account.is_gold === false) {
+    return {
+      kind: "inactive" as const,
+      label: "Chưa có gói Gold đang hoạt động",
+      detail: meaningfulPlan ? `Gói gần nhất: ${plan}. Hiện không có gói Gold hiệu lực.` : "Tài khoản hiện chưa có gói Gold hiệu lực.",
+    };
+  }
+  return {
+    kind: "unknown" as const,
+    label: "Chưa xác định trạng thái gói",
+    detail: "",
+  };
+}
+
 export const NOTE_GRADIENTS: { id: string; label: string; css: string }[] = [
   { id: "random", label: "Ngẫu nhiên (Random)", css: "linear-gradient(135deg, #f59e0b, #ec4899, #8b5cf6)" },
   { id: "sunset", label: "Hoàng hôn", css: "linear-gradient(135deg, #ff512f, #dd2476)" },

@@ -1163,7 +1163,7 @@ input[type="checkbox"] {
 
 .tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 8px;
@@ -1183,6 +1183,43 @@ input[type="checkbox"] {
   font-size: 13px;
   white-space: normal;
 }
+
+.extras-section {
+  padding: 18px 0;
+  border-bottom: 1px solid #eee6d4;
+}
+
+.extras-section:last-child { border-bottom: 0; }
+.extras-section h3 { margin: 0 0 10px; }
+.bonus-app-grid,
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.bonus-app-grid .data-row,
+.week-day {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid #eee6d4;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.week-day img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #f7f5ef;
+}
+
+.extras-section form[data-form="music-disc"],
+.extras-section form[data-form="music-audio"] { display: grid; gap: 8px; }
 
 .tabs button:hover {
   background: #fff7e6;
