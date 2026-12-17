@@ -43,7 +43,10 @@ npm run db:migrate
 npm run dev
 ```
 
-Trong production, áp dụng các migration đã commit bằng `npm run db:deploy`.
+Trên Vercel, `npm run build` áp dụng các migration Prisma trước khi build Next.js
+chỉ khi `VERCEL_ENV` chính xác là `production`; Preview và local build sẽ bỏ qua
+migration. Cấu hình `DATABASE_URL` trong Production Environment Variables của
+Vercel. Với host production khác, chạy `npm run db:deploy` trước khi khởi động app.
 
 Giá do website quyết định: gói `year` là **59.000đ**, gói `vv` là **150.000đ**. Sau khi tạo
 giao dịch, khách chuyển khoản theo số tiền và nội dung riêng hiển thị trong hộp thoại. QR
