@@ -31,10 +31,13 @@ Mở `http://127.0.0.1:3002` để truy cập Admin Portal. Portal chỉ chạy 
 
 ## Triển khai website
 
-Cấu hình biến môi trường và database theo `README.md`. Trên production, áp dụng migration rồi build và chạy website:
+Cấu hình biến môi trường và database theo `README.md`. Trên Vercel, `npm run build`
+tự chạy `prisma migrate deploy` trước khi build Next.js nếu `VERCEL_ENV=production`.
+Preview và local build không chạy migration. Cấu hình `DATABASE_URL` trong
+Production Environment Variables của Vercel. Với host khác, áp dụng migration
+thủ công rồi build và chạy website:
 
 ```powershell
-npm run db:deploy
 npm run build
 npm run start
 ```

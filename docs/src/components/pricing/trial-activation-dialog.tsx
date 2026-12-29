@@ -73,7 +73,7 @@ export function TrialActivationDialog() {
           Dùng thử
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-hidden rounded-2xl border-amber-200 p-4 text-[#34260e] sm:max-w-md sm:p-5">
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border-amber-200 p-4 text-[#34260e] sm:max-w-md sm:p-5">
         <DialogHeader>
           <DialogTitle className="text-xl font-black text-[#34260e]">
             {step === "success"
