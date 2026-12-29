@@ -8,16 +8,13 @@ import {
   BookOpen,
   Search,
   Sparkles,
-  KeyRound,
   Home,
   Tags,
   MessageCircle,
   Menu,
   Heart,
 } from "lucide-react";
-import { SERVER_API_KEY_CONFIGURED, useAuthStore } from "@/store/use-auth-store";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { FallingHearts } from "@/components/layout/falling-hearts";
 
 const NAV_ITEMS = [
@@ -32,8 +29,6 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const apiKey = useAuthStore((s) => s.apiKey);
-  const apiReady = Boolean(apiKey) || SERVER_API_KEY_CONFIGURED;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("/");
 
@@ -120,17 +115,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2 justify-self-end max-[767px]:hidden">
-            {!apiReady && (
-              <Link href="/settings">
-                <Button size="sm" variant="outline" className="gap-1.5 border-amber-300 bg-white font-semibold hover:bg-amber-50">
-                  <KeyRound className="h-4 w-4 text-amber-700" />
-                  <span className="hidden sm:inline">Kết nối API</span>
-                  <span className="sm:hidden">API Key</span>
-                </Button>
-              </Link>
-            )}
-          </div>
           <div className="hidden items-center gap-4 text-slate-700 max-[767px]:flex">
             <button aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu"} onClick={() => setMobileMenuOpen((open) => !open)} className="p-1"><Menu className="h-7 w-7" /></button>
           </div>
@@ -163,19 +147,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <FallingHearts />
-
-      {!apiReady && pathname !== "/settings" && (
-        <div className="border-b border-amber-200 bg-amber-50/90 px-4 py-2.5 text-sm text-amber-950">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 sm:px-2">
-            <span>
-              Chưa kết nối Bearer API Key. Kết nối API để tải dữ liệu và sử dụng các thao tác.
-            </span>
-            <Link href="/settings" className="font-bold text-amber-800 underline decoration-amber-400 underline-offset-2">
-              Cấu hình API
-            </Link>
-          </div>
-        </div>
-      )}
 
       <main className="site-main mx-auto min-h-[calc(100vh-68px)] w-full max-w-[1440px] px-4 py-6 pb-24 sm:px-6 md:py-8 lg:px-8 max-[767px]:px-4 max-[767px]:py-4 max-[767px]:pb-28">
         {children}
